@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Assistente</title>
+<style>
+:root {
+  --bg: #fbf3dc;
+  --size: min(62vmin, 420px);
+  --orange: #ec6a3c;
+  --peach: #f3955a;
+  --yellow: #f7d46a;
+  --cream: #fdf7ea;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: grid; place-items: center;
+  background: radial-gradient(120% 90% at 50% 40%, #fdf8e8 0%, var(--bg) 55%, #f8e9c6 100%);
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- Orb ---------- */
+.orb {
+  position: relative;
+  width: var(--size); aspect-ratio: 1;
+  border: 0; padding: 0; border-radius: 50%;
+  cursor: pointer; isolation: isolate;
+  background: var(--peach);
+  box-shadow:
+    0 calc(var(--size) * .08) calc(var(--size) * .16) rgba(214, 120, 60, .22),
+    0 calc(var(--size) * .02) calc(var(--size) * .05) rgba(214, 120, 60, .18);
+  animation: breathe 7s ease-in-out infinite;
+  transition: transform .5s cubic-bezier(.2, .8, .2, 1);
+}
+.orb:focus-visible { outline: 2px solid var(--orange); outline-offset: 10px; }
+
+/* Interior: blurred blobs clipped to the circle */
+.orb .core {
+  position: absolute; inset: 0; border-radius: 50%; overflow: hidden;
+  background: radial-gradient(circle at 70% 25%, var(--orange) 0%, var(--peach) 55%, #f2a564 100%);
+}
+.blob {
+  position: absolute; border-radius: 50%;
+  filter: blur(calc(var(--size) * .09));
+  will-change: transform;
+}
+/* Deep orange — top right */
+.b1 { width: 70%; height: 70%; left: 38%; top: -18%; background: var(--orange); animation: drift1 11s ease-in-out infinite; }
+/* Yellow glow — right edge */
+.b2 { width: 45%; height: 50%; left: 68%; top: 34%; background: var(--yellow); animation: drift2 9s ease-in-out infinite; }
+/* Cream highlight — centre left (the bright core) */
+.b3 { width: 58%; height: 54%; left: 2%; top: 22%; background: var(--cream); animation: drift3 10s ease-in-out infinite; }
+/* Warm yellow — lower half */
+.b4 { width: 70%; height: 45%; left: 10%; top: 64%; background: #f8cf74; animation: drift4 12s ease-in-out infinite; }
+/* Orange accent — bottom right */
+.b5 { width: 38%; height: 38%; left: 52%; top: 74%; background: var(--peach); animation: drift5 8s ease-in-out infinite; }
+
+/* Soft rim & glossy sheen */
+.orb .rim {
+  position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  box-shadow:
+    inset 0 0 calc(var(--size) * .05) rgba(255, 250, 235, .35),
+    inset calc(var(--size) * -.03) calc(var(--size) * -.04) calc(var(--size) * .1) rgba(230, 100, 50, .18);
+  background: radial-gradient(60% 45% at 35% 30%, rgba(255, 255, 255, .18), transparent 70%);
+}
+
+@keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.025); } }
+@keyframes drift1 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-8%, 10%) scale(1.1); } }
+@keyframes drift2 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-14%, -12%) scale(1.15); } }
+@keyframes drift3 { 0%,100% { transform: translate(0,0) scale(1); } 33% { transform: translate(14%, -8%) scale(1.08); } 66% { transform: translate(6%, 12%) scale(.94); } }
+@keyframes drift4 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(10%, -10%) scale(1.1); } }
+@keyframes drift5 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-18%, -6%) scale(1.2); } }
+
+/* ---------- Active state (click / Space / Enter) ---------- */
+.orb.active { animation-duration: 1.8s; }
+.orb.active .blob { animation-duration: 3.2s; }
+.orb.active .b3 { animation-duration: 2.6s; }
+.orb:active { transform: scale(.97); }
+
+/* Halo pulse while active */
+.orb::after {
+  content: ""; position: absolute; inset: -6%; border-radius: 50%; z-index: -1;
+  background: radial-gradient(circle, rgba(243, 149, 90, .35), transparent 70%);
+  opacity: 0; transition: opacity .6s;
+}
+.orb.active::after { opacity: 1; animation: halo 1.8s ease-in-out infinite; }
+@keyframes halo { 0%,100% { transform: scale(.96); } 50% { transform: scale(1.08); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .orb, .blob, .orb::after { animation: none !important; }
+}
+</style>
+</head>
+<body>
+
+<button class="orb" id="orb" aria-label="Assistente pessoal" aria-pressed="false">
+  <span class="core">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b4"></span>
+    <span class="blob b5"></span>
+    <span class="blob b3"></span>
+  </span>
+  <span class="rim"></span>
+</button>
+
+<script>
+const orb = document.getElementById("orb");
+orb.addEventListener("click", () => {
+  const on = orb.classList.toggle("active");
+  orb.setAttribute("aria-pressed", on);
+});
+</script>
+</body>
+</html>
