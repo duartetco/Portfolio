@@ -47,13 +47,6 @@
   background: radial-gradient(60% 45% at 35% 30%, rgba(255, 255, 255, .18), transparent 70%);
 }
 
-/* ---------- Modo líquido (WebGL) ---------- */
-/* O canvas é maior que o orb para a borda poder ondular e a sombra caber */
-.orb .liquid-canvas { position: absolute; inset: -12%; width: 124%; height: 124%; pointer-events: none; display: none; }
-.orb.liquid { background: transparent; box-shadow: none; }
-.orb.liquid .liquid-canvas { display: block; }
-.orb.liquid .core, .orb.liquid .rim { display: none; }
-
 /* Halo — segue o nível da voz */
 .orb::after {
   content: ""; position: absolute; inset: -8%; border-radius: 50%; z-index: -1;

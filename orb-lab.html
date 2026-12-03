@@ -54,9 +54,6 @@ details[open] summary::after { content: "–"; }
 .ctrl output { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .ctrl input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--acc); }
 .ctrl small { grid-column: 1 / -1; color: var(--muted); font-size: 11.5px; margin-top: -2px; }
-.toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
-.toggle input { width: 18px; height: 18px; accent-color: var(--acc); }
-.toggle small { color: var(--muted); }
 .colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .color { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
 .color input { width: 100%; height: 34px; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: #fff; cursor: pointer; }
@@ -158,12 +155,13 @@ const GROUPS = [
     ["haloAmt", "Halo", 0, 2, .05],
     ["creamGlow", "Brilho do núcleo", 0, .5, .01],
   ]],
-  ["Líquido", true, [
-    ["flow", "Fluidez", 0, 1.2, .01, "Quanto as cores escorrem e se torcem."],
-    ["waveScale", "Escala das ondas", .4, 5, .05, "Mais alto = ondas mais pequenas."],
-    ["wobble", "Ondulação da borda (repouso)", 0, 2, .01],
-    ["wobbleTalk", "Ondulação da borda (a falar)", 0, 4, .05],
-    ["clouds", "Nuvens", 0, 1, .01, "Textura de fumo/nuvem dentro do orb."],
+  ["Fusão ao falar", true, [
+    ["converge", "Convergência", 0, 1, .01, "Quanto as manchas se juntam ao centro ao falar."],
+    ["orbit", "Raio da órbita", 0, .4, .005, "Pequeno = fundem-se numa só; grande = rodam à volta umas das outras."],
+    ["spin", "Velocidade de rotação", 0, 4, .05, "Quão depressa os padrões mudam."],
+    ["pulse", "Pulsar com as sílabas", 0, 2, .05, "As sílabas abrem e fecham a órbita."],
+    ["fuseIn", "Rapidez a juntar", .005, .3, .005],
+    ["fuseOut", "Rapidez a separar", .002, .2, .002, "Baixo = ficam juntas durante as pausas curtas."],
   ]],
   ["Repouso", false, [
     ["drift", "Deriva das cores", 0, 3, .05],
@@ -180,8 +178,8 @@ const GROUPS = [
 const COLORS = [["orange", "Profundo"], ["peach", "Base"], ["yellow", "Lateral"], ["warm", "Inferior"], ["cream", "Claro"], ["shadowColor", "Sombra"], ["stage", "Fundo"]];
 // Temas de cor (mudam só as cores, o fundo e a sombra)
 const THEMES = {
-  "Pêssego": { orange: "#ec6a3c", peach: "#f3955a", yellow: "#f7d46a", warm: "#f8cf74", cream: "#fdf7ea", stage: "#fbf3dc", shadow: 1, shadowColor: "#d6783c", clouds: .35 },
-  "Índigo":  { orange: "#5f63ee", peach: "#8288f0", yellow: "#9aa2f4", warm: "#bcc4f6", cream: "#e4e7fb", stage: "#11141b", shadow: 0, shadowColor: "#3a3f8f", clouds: .8 },
+  "Pêssego": { orange: "#ec6a3c", peach: "#f3955a", yellow: "#f7d46a", warm: "#f8cf74", cream: "#fdf7ea", stage: "#fbf3dc", shadow: 1, shadowColor: "#d6783c" },
+  "Índigo":  { orange: "#5f63ee", peach: "#8288f0", yellow: "#9aa2f4", warm: "#bcc4f6", cream: "#e4e7fb", stage: "#11141b", shadow: 0, shadowColor: "#3a3f8f" },
 };
 const EXTRA = { stage: "#fbf3dc" };
 
@@ -236,14 +234,6 @@ GROUPS.forEach(([title, open, ctrls], gi) => {
     });
     box.appendChild(row);
   });
-  if (title === "Líquido") {
-    const t = document.createElement("label"); t.className = "toggle";
-    t.innerHTML = `<input type="checkbox"> Estilo líquido <small>(desliga para comparar com o orb suave)</small>`;
-    const input = t.querySelector("input");
-    inputs.liquid = { input, check: true };
-    input.addEventListener("change", () => set("liquid", input.checked));
-    box.prepend(t);
-  }
   if (title === "Aspeto") {
     const c = document.createElement("div"); c.className = "colors";
     COLORS.forEach(([k, label]) => {
