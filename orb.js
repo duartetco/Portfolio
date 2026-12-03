@@ -25,6 +25,9 @@
     waveScale: 1.6,        // tamanho das ondas (mais alto = ondas mais pequenas)
     wobble: .25,           // ondulação da borda em repouso
     wobbleTalk: 1,         // ondulação extra da borda ao falar
+    clouds: .35,            // textura de nuvem/fumo dentro do orb (0–1)
+    shadow: 1,             // intensidade da sombra (0 em fundos escuros)
+    shadowColor: "#d6783c",
 
     // Fala simulada
     sylMin: 110, sylMax: 280,         // duração de cada sílaba (ms)
@@ -72,7 +75,7 @@
   const FRAG = `
 precision highp float;
 uniform vec2 res;
-uniform float t, lvl, flow, wscale, wob, talk, soft, creamA;
+uniform float t, lvl, flow, wscale, wob, talk, soft, creamA, clouds, shadowA;
 uniform vec3 base, shadowC;
 uniform vec3 col[5];
 uniform vec4 blob[5];   // xy = centro, zw = raios
@@ -84,6 +87,7 @@ float noise(vec2 p){
   return mix(mix(dot(hash(i), f), dot(hash(i + vec2(1, 0)), f - vec2(1, 0)), u.x),
              mix(dot(hash(i + vec2(0, 1)), f - vec2(0, 1)), dot(hash(i + vec2(1, 1)), f - vec2(1, 1)), u.x), u.y);
 }
+float fbm5(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 5; i++){ v += a * noise(p); p = p * 2.1 + vec2(3.1, 7.7); a *= .5; } return v; }
 float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 4; i++){ v += a * noise(p); p = p * 2.03 + vec2(1.7, 9.2); a *= .5; } return v; }
 
 void main(){
@@ -103,12 +107,21 @@ void main(){
   vec2 q2 = vec2(fbm(w * wscale * 1.4 + vec2(1.7, 9.2) + t * .1), fbm(w * wscale * 1.4 + vec2(8.3, 2.8) - t * .12));
   w += flow * .6 * q2;
 
-  vec3 c = base;
+  // Base: gradiente vertical (profundo em cima, claro em baixo), como luz a vir de baixo
+  vec3 c = mix(col[2], base, smoothstep(-.45, .35, w.y));
   for (int i = 0; i < 5; i++){
     vec2 d = (w - blob[i].xy) / blob[i].zw;
     float k = exp(-dot(d, d) * soft);
     if (i == 4) k *= creamA;
     c = mix(c, col[i], clamp(k, 0., 1.));
+  }
+
+  // Nuvens: wisps claros e bolsas mais fundas, arrastados pelo mesmo fluxo
+  if (clouds > 0.){
+    float d = fbm5(w * wscale * 1.15 + vec2(t * .06, -t * .04));
+    d += .3 * fbm5(w * wscale * 2.6 - vec2(t * .09, t * .05));
+    c = mix(c, col[4], clamp(d * clouds * 1.6, 0., .85));
+    c = mix(c, col[0], clamp(-d * clouds * 1.2, 0., .6));
   }
 
   // Superfície: borda ligeiramente mais funda e uma linha de luz no topo
@@ -118,7 +131,7 @@ void main(){
 
   // Sombra suave por baixo (fica fora do orb)
   float sd = length((p - vec2(0., -.045)) * vec2(1., 1.08));
-  float sa = .26 * smoothstep(.6, .42, sd) * (1. - alpha);
+  float sa = .26 * shadowA * smoothstep(.6, .42, sd) * (1. - alpha);
 
   gl_FragColor = vec4(c * alpha + shadowC * sa, alpha + sa);
 }`;
@@ -140,7 +153,7 @@ void main(){
     const a = gl.getAttribLocation(prog, "a");
     gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
     const U = {};
-    ["res", "t", "lvl", "flow", "wscale", "wob", "talk", "soft", "creamA", "base", "shadowC", "col", "blob"].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+    ["res", "t", "lvl", "flow", "wscale", "wob", "talk", "soft", "creamA", "clouds", "shadowA", "base", "shadowC", "col", "blob"].forEach(n => U[n] = gl.getUniformLocation(prog, n));
     el.appendChild(canvas);
 
     let w = 0, h = 0;
@@ -157,7 +170,8 @@ void main(){
         gl.uniform1f(U.t, u.t); gl.uniform1f(U.lvl, u.lvl);
         gl.uniform1f(U.flow, u.flow); gl.uniform1f(U.wscale, u.wscale); gl.uniform1f(U.wob, u.wob); gl.uniform1f(U.talk, u.talk);
         gl.uniform1f(U.soft, u.soft); gl.uniform1f(U.creamA, u.creamA);
-        gl.uniform3fv(U.base, u.base); gl.uniform3fv(U.shadowC, [214 / 255, 120 / 255, 60 / 255]);
+        gl.uniform1f(U.clouds, u.clouds); gl.uniform1f(U.shadowA, u.shadowA);
+        gl.uniform3fv(U.base, u.base); gl.uniform3fv(U.shadowC, u.shadowC);
         gl.uniform3fv(U.col, u.col); gl.uniform4fv(U.blob, u.blob);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       },
@@ -178,6 +192,8 @@ void main(){
       if (s.size) el.style.setProperty("--size", s.size + "px"); else el.style.removeProperty("--size");
       el.style.setProperty("--blur", s.blur);
       for (const k of ["orange", "peach", "yellow", "warm", "cream"]) el.style.setProperty("--" + k, s[k]);
+      el.style.setProperty("--shadow", hex(s.shadowColor).map(v => Math.round(v * 255)).join(", "));
+      el.style.setProperty("--shadowA", s.shadow);
       if (s.liquid && !liquidTried) { liquidTried = true; liquid = makeLiquid(el); }
       el.classList.toggle("liquid", !!(s.liquid && liquid));
     }
@@ -238,7 +254,7 @@ void main(){
           col.push(...hex(s[c.color]));
         }
         liquid.draw({
-          t, lvl: level, flow: s.flow, wscale: s.waveScale, wob: s.wobble, talk: s.wobbleTalk, creamA,
+          t, lvl: level, flow: s.flow, wscale: s.waveScale, wob: s.wobble, talk: s.wobbleTalk, creamA, clouds: s.clouds, shadowA: s.shadow, shadowC: hex(s.shadowColor),
           soft: Math.max(.3, .095 / Math.max(.01, s.blur)), base: hex(s.peach), col, blob,
         });
       } else {

@@ -15,8 +15,8 @@
   cursor: pointer; isolation: isolate;
   background: var(--peach);
   box-shadow:
-    0 calc(var(--size) * .08) calc(var(--size) * .16) rgba(var(--shadow), .22),
-    0 calc(var(--size) * .02) calc(var(--size) * .05) rgba(var(--shadow), .18);
+    0 calc(var(--size) * .08) calc(var(--size) * .16) rgba(var(--shadow), calc(.22 * var(--shadowA, 1))),
+    0 calc(var(--size) * .02) calc(var(--size) * .05) rgba(var(--shadow), calc(.18 * var(--shadowA, 1)));
   transform: scale(var(--s, 1));
   -webkit-tap-highlight-color: transparent;
 }

@@ -18,7 +18,7 @@ body { display: grid; grid-template-columns: 1fr minmax(320px, 380px); backgroun
 /* ---------- Palco ---------- */
 .stage {
   position: relative; display: grid; grid-template-rows: 1fr auto; min-height: 100vh;
-  background: radial-gradient(120% 90% at 50% 40%, color-mix(in srgb, var(--stage) 70%, #fff) 0%, var(--stage) 55%, color-mix(in srgb, var(--stage) 92%, #c08040) 100%);
+  background: radial-gradient(120% 90% at 50% 40%, color-mix(in srgb, var(--stage) 70%, #fff) 0%, var(--stage) 55%, color-mix(in srgb, var(--stage) 93%, #6a4a20) 100%);
 }
 .stage .center { display: grid; place-items: center; padding: 40px; overflow: hidden; }
 .dock {
@@ -117,6 +117,7 @@ details[open] summary::after { content: "–"; }
 <aside>
   <header>
     <h1>Orb Lab</h1>
+    <div class="row" style="margin-bottom:8px" id="themes"></div>
     <div class="row" style="margin-bottom:8px" id="presets"></div>
     <div class="row">
       <button class="btn primary" id="copyCode">Copiar código</button>
@@ -162,6 +163,7 @@ const GROUPS = [
     ["waveScale", "Escala das ondas", .4, 5, .05, "Mais alto = ondas mais pequenas."],
     ["wobble", "Ondulação da borda (repouso)", 0, 2, .01],
     ["wobbleTalk", "Ondulação da borda (a falar)", 0, 4, .05],
+    ["clouds", "Nuvens", 0, 1, .01, "Textura de fumo/nuvem dentro do orb."],
   ]],
   ["Repouso", false, [
     ["drift", "Deriva das cores", 0, 3, .05],
@@ -172,9 +174,15 @@ const GROUPS = [
   ["Aspeto", false, [
     ["size", "Tamanho (px)", 80, 640, 2],
     ["blur", "Desfoque", 0, .25, .005],
+    ["shadow", "Sombra", 0, 1.5, .01, "Põe a 0 em fundos escuros."],
   ]],
 ];
-const COLORS = [["orange", "Laranja"], ["peach", "Pêssego"], ["yellow", "Amarelo"], ["warm", "Quente"], ["cream", "Creme"], ["stage", "Fundo"]];
+const COLORS = [["orange", "Profundo"], ["peach", "Base"], ["yellow", "Lateral"], ["warm", "Inferior"], ["cream", "Claro"], ["shadowColor", "Sombra"], ["stage", "Fundo"]];
+// Temas de cor (mudam só as cores, o fundo e a sombra)
+const THEMES = {
+  "Pêssego": { orange: "#ec6a3c", peach: "#f3955a", yellow: "#f7d46a", warm: "#f8cf74", cream: "#fdf7ea", stage: "#fbf3dc", shadow: 1, shadowColor: "#d6783c", clouds: .35 },
+  "Índigo":  { orange: "#5f63ee", peach: "#8288f0", yellow: "#9aa2f4", warm: "#bcc4f6", cream: "#e4e7fb", stage: "#11141b", shadow: 0, shadowColor: "#3a3f8f", clouds: .8 },
+};
 const EXTRA = { stage: "#fbf3dc" };
 
 const PRESETS = {
@@ -261,6 +269,15 @@ Object.entries(PRESETS).forEach(([name, p]) => {
   const b = document.createElement("button"); b.className = "btn"; b.textContent = name;
   b.onclick = () => { const keys = GROUPS.slice(0, 2).flatMap(g => g[2].map(c => c[0])); keys.forEach(k => set(k, p[k] ?? D[k])); toast("Preset " + name); };
   presetsEl.appendChild(b);
+});
+
+// ---- Temas ----
+const themesEl = document.getElementById("themes");
+Object.entries(THEMES).forEach(([name, th]) => {
+  const b = document.createElement("button"); b.className = "btn"; b.textContent = "● " + name;
+  b.style.color = th.orange;
+  b.onclick = () => { Object.entries(th).forEach(([k, v]) => set(k, v)); toast("Tema " + name); };
+  themesEl.appendChild(b);
 });
 
 // ---- Modos ----
