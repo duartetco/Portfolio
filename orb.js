@@ -14,6 +14,7 @@
     // Aspeto
     size: null,            // px; null = tamanho do CSS
     blur: .09,             // desfoque das manchas, fração do tamanho
+    glass: 1,              // intensidade do efeito de vidro (0–1)
     orange: "#ec6a3c", peach: "#f3955a", yellow: "#f7d46a", warm: "#f8cf74", cream: "#fdf7ea",
 
     // Fala simulada
@@ -53,7 +54,8 @@
   };
 
   const MARKUP = '<span class="core"><span class="blob b1"></span><span class="blob b2"></span>' +
-    '<span class="blob b4"></span><span class="blob b5"></span><span class="blob b3"></span></span><span class="rim"></span>';
+    '<span class="blob b4"></span><span class="blob b5"></span><span class="blob b3"></span></span><span class="rim"></span>' +
+    '<span class="glass"><i class="fresnel"></i><i class="arc"></i><i class="caustic"></i><i class="spec"></i><i class="dot"></i></span>';
 
   let audioCtx = null;
   const elementSources = new WeakMap(); // um MediaElementSource por elemento
@@ -67,6 +69,7 @@
     function applyStyle() {
       if (s.size) el.style.setProperty("--size", s.size + "px"); else el.style.removeProperty("--size");
       el.style.setProperty("--blur", s.blur);
+      el.style.setProperty("--glass", s.glass);
       for (const k of ["orange", "peach", "yellow", "warm", "cream"]) el.style.setProperty("--" + k, s[k]);
     }
     applyStyle();
@@ -103,6 +106,7 @@
 
       const breathe = Math.sin(now / 1000 * 2 * Math.PI / s.breathePeriod) * s.breathe;
       el.style.setProperty("--s", (1 + breathe + level * s.scaleAmt).toFixed(4));
+      el.style.setProperty("--lvl", level.toFixed(3));
       el.style.setProperty("--halo", Math.min(1, level * s.haloAmt).toFixed(3));
       el.style.setProperty("--haloS", (1 + level * .12 * s.haloAmt).toFixed(3));
 

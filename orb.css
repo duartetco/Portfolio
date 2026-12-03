@@ -8,6 +8,7 @@
   --warm: #f8cf74;
   --cream: #fdf7ea;
   --shadow: 214, 120, 60;
+  --glass: 1;
 
   position: relative;
   width: var(--size); aspect-ratio: 1;
@@ -45,6 +46,46 @@
     inset 0 0 calc(var(--size) * .05) rgba(255, 250, 235, .35),
     inset calc(var(--size) * -.03) calc(var(--size) * -.04) calc(var(--size) * .1) rgba(230, 100, 50, .18);
   background: radial-gradient(60% 45% at 35% 30%, rgba(255, 255, 255, .18), transparent 70%);
+}
+
+/* ---------- Vidro ---------- */
+.orb .glass { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; opacity: var(--glass); }
+.orb .glass i { position: absolute; border-radius: 50%; }
+/* Aro de refração: a borda apanha luz e fica mais clara (efeito fresnel) */
+.orb .glass .fresnel {
+  inset: 0;
+  background: radial-gradient(circle, transparent 56%, rgba(255, 255, 255, .06) 62%, rgba(255, 255, 255, .28) 68%, rgba(255, 255, 255, .55) 70.7%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, .45),
+    inset 0 calc(var(--size) * .012) calc(var(--size) * .02) rgba(255, 255, 255, .5),
+    inset 0 calc(var(--size) * -.03) calc(var(--size) * .06) rgba(190, 80, 30, .18);
+}
+/* Reflexo especular principal, em cima à esquerda */
+.orb .glass .spec {
+  width: 34%; height: 20%; left: 18%; top: 9%;
+  transform: rotate(-32deg);
+  background: radial-gradient(closest-side, rgba(255, 255, 255, .95), rgba(255, 255, 255, .55) 45%, rgba(255, 255, 255, 0));
+  filter: blur(calc(var(--size) * .012));
+}
+/* Pequeno ponto de luz nítido */
+.orb .glass .dot {
+  width: 7%; height: 4.5%; left: 24%; top: 15%;
+  transform: rotate(-32deg);
+  background: radial-gradient(closest-side, #fff, rgba(255, 255, 255, 0));
+}
+/* Arco de brilho ao longo do topo */
+.orb .glass .arc {
+  inset: 3%;
+  background: radial-gradient(120% 70% at 50% 0%, rgba(255, 255, 255, .32), rgba(255, 255, 255, 0) 45%);
+  -webkit-mask: radial-gradient(circle, transparent 60%, #000 72%);
+          mask: radial-gradient(circle, transparent 60%, #000 72%);
+}
+/* Luz refratada que se acumula na base */
+.orb .glass .caustic {
+  width: 56%; height: 22%; left: 22%; bottom: 3%;
+  background: radial-gradient(closest-side, rgba(255, 245, 220, .55), rgba(255, 245, 220, 0));
+  filter: blur(calc(var(--size) * .03));
+  opacity: calc(.7 + var(--lvl, 0) * .6);
 }
 
 /* Halo — segue o nível da voz */
