@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Orb Lab</title>
+<link rel="stylesheet" href="orb.css">
+<style>
+:root {
+  --bg: #fbf3dc; --panel: #fffaf0; --line: #eadfc6; --fg: #3a2a1e; --muted: #8a7764; --acc: #ec6a3c;
+  font: 14px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--fg);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: grid; grid-template-columns: 1fr minmax(320px, 380px); background: var(--bg); }
+
+/* ---------- Palco ---------- */
+.stage {
+  position: relative; display: grid; grid-template-rows: 1fr auto; min-height: 100vh;
+  background: radial-gradient(120% 90% at 50% 40%, color-mix(in srgb, var(--stage) 70%, #fff) 0%, var(--stage) 55%, color-mix(in srgb, var(--stage) 92%, #c08040) 100%);
+}
+.stage .center { display: grid; place-items: center; padding: 40px; overflow: hidden; }
+.dock {
+  margin: 0 auto 24px; width: min(560px, calc(100% - 32px));
+  background: color-mix(in srgb, var(--panel) 85%, transparent); backdrop-filter: blur(12px);
+  border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: grid; gap: 10px;
+}
+.meter { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #f7d46a, var(--acc)); border-radius: 3px; }
+.seg { display: flex; gap: 4px; background: var(--line); padding: 3px; border-radius: 10px; }
+.seg button { flex: 1; border: 0; background: none; padding: 7px 6px; border-radius: 8px; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--panel); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.modebox { display: flex; align-items: center; gap: 10px; min-height: 34px; font-size: 13px; color: var(--muted); }
+.modebox[hidden] { display: none; }
+.modebox input[type=range] { flex: 1; accent-color: var(--acc); }
+.modebox audio { flex: 1; height: 34px; }
+
+/* ---------- Painel ---------- */
+aside { background: var(--panel); border-left: 1px solid var(--line); height: 100vh; overflow-y: auto; display: flex; flex-direction: column; }
+header { padding: 18px 18px 10px; position: sticky; top: 0; background: var(--panel); z-index: 1; border-bottom: 1px solid var(--line); }
+header h1 { margin: 0 0 10px; font-size: 17px; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn { border: 1px solid var(--line); background: #fff; color: var(--fg); padding: 7px 11px; border-radius: 9px; font: inherit; font-size: 13px; cursor: pointer; }
+.btn:hover { border-color: #d6c7a6; }
+.btn.primary { background: var(--acc); border-color: var(--acc); color: #fff; }
+details { border-bottom: 1px solid var(--line); }
+summary { padding: 14px 18px; font-weight: 600; cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
+summary::after { content: "+"; color: var(--muted); }
+details[open] summary::after { content: "–"; }
+.ctrls { padding: 0 18px 16px; display: grid; gap: 12px; }
+.ctrl { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; }
+.ctrl label { font-size: 13px; }
+.ctrl output { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ctrl input[type=range] { grid-column: 1 / -1; width: 100%; accent-color: var(--acc); }
+.ctrl small { grid-column: 1 / -1; color: var(--muted); font-size: 11.5px; margin-top: -2px; }
+.colors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.color { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.color input { width: 100%; height: 34px; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: #fff; cursor: pointer; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); opacity: 0; transition: .25s; background: var(--fg); color: #fff; padding: 9px 14px; border-radius: 10px; font-size: 13px; pointer-events: none; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 820px) {
+  body { grid-template-columns: 1fr; }
+  .stage { min-height: 70vh; }
+  aside { height: auto; border-left: 0; border-top: 1px solid var(--line); }
+}
+</style>
+</head>
+<body>
+
+<main class="stage" id="stage">
+  <div class="center"><button class="orb" id="orb" aria-label="Orb de teste" aria-pressed="false"></button></div>
+  <div class="dock">
+    <div class="meter" title="Nível da voz"><i id="meter"></i></div>
+    <div class="seg" id="modes">
+      <button data-mode="sim" aria-pressed="true">Fala simulada</button>
+      <button data-mode="manual">Manual</button>
+      <button data-mode="mic">Microfone</button>
+      <button data-mode="file">Ficheiro de áudio</button>
+    </div>
+    <div class="modebox" data-for="sim"><button class="btn primary" id="talk">▶ Falar</button><span>Ou clica no orb.</span></div>
+    <div class="modebox" data-for="manual" hidden><span>Nível</span><input type="range" id="manual" min="0" max="1" step="0.01" value="0"><output id="manualOut">0.00</output></div>
+    <div class="modebox" data-for="mic" hidden><button class="btn primary" id="micBtn">🎙 Ligar microfone</button><span id="micMsg">Fala para o orb reagir.</span></div>
+    <div class="modebox" data-for="file" hidden><input type="file" id="file" accept="audio/*,video/*" style="max-width:190px"><audio id="audio" controls></audio></div>
+  </div>
+</main>
+
+<aside>
+  <header>
+    <h1>Orb Lab</h1>
+    <div class="row" style="margin-bottom:8px" id="presets"></div>
+    <div class="row">
+      <button class="btn primary" id="copyCode">Copiar código</button>
+      <button class="btn" id="copyJson">Copiar JSON</button>
+      <button class="btn" id="reset">Repor</button>
+    </div>
+  </header>
+  <div id="groups"></div>
+</aside>
+
+<div class="toast" id="toast"></div>
+
+<script src="orb.js"></script>
+<script>
+const KEY = "orb-lab-settings";
+const D = ORB_DEFAULTS;
+
+// [chave, rótulo, min, max, passo, ajuda?]
+const GROUPS = [
+  ["Fala simulada", true, [
+    ["sylMin", "Sílaba — mínimo (ms)", 40, 500, 5],
+    ["sylMax", "Sílaba — máximo (ms)", 40, 700, 5],
+    ["ampMin", "Força mínima da sílaba", 0, 1, .01, "Mais baixo = mais contraste entre sílabas."],
+    ["phraseMin", "Frase — mínimo (ms)", 200, 6000, 50],
+    ["phraseMax", "Frase — máximo (ms)", 200, 10000, 50],
+    ["pauseMin", "Pausa — mínimo (ms)", 0, 3000, 25],
+    ["pauseMax", "Pausa — máximo (ms)", 0, 4000, 25],
+  ]],
+  ["Resposta à voz", true, [
+    ["attack", "Ataque", .02, 1, .01, "Rapidez com que reage quando a voz sobe."],
+    ["release", "Decaimento", .01, 1, .01, "Rapidez com que acalma."],
+    ["gain", "Sensibilidade ao áudio real", .5, 15, .1, "Microfone e ficheiro."],
+    ["speedBoost", "Agitação das cores", 0, 10, .1],
+    ["growMul", "Crescimento das manchas", 0, 4, .05],
+    ["pushMul", "Deslocamento das manchas", 0, 4, .05],
+    ["scaleAmt", "Pulsar do orb", 0, .2, .005],
+    ["haloAmt", "Halo", 0, 2, .05],
+    ["creamGlow", "Brilho do núcleo", 0, .5, .01],
+  ]],
+  ["Repouso", false, [
+    ["drift", "Deriva das cores", 0, 3, .05],
+    ["idleSpeed", "Velocidade da deriva", 0, 4, .05],
+    ["breathe", "Respiração — amplitude", 0, .06, .001],
+    ["breathePeriod", "Respiração — período (s)", 1, 20, .1],
+  ]],
+  ["Aspeto", false, [
+    ["size", "Tamanho (px)", 80, 640, 2],
+    ["blur", "Desfoque", 0, .25, .005],
+  ]],
+];
+const COLORS = [["orange", "Laranja"], ["peach", "Pêssego"], ["yellow", "Amarelo"], ["warm", "Quente"], ["cream", "Creme"], ["stage", "Fundo"]];
+const EXTRA = { stage: "#fbf3dc" };
+
+const PRESETS = {
+  "Calmo":    { sylMin: 180, sylMax: 380, ampMin: .25, attack: .25, release: .06, speedBoost: 1.5, growMul: .7, pushMul: .6, scaleAmt: .025, haloAmt: .6 },
+  "Normal":   {},
+  "Enérgico": { sylMin: 70, sylMax: 180, ampMin: .5, pauseMin: 120, pauseMax: 400, attack: .7, release: .2, speedBoost: 6, growMul: 1.6, pushMul: 1.8, scaleAmt: .08, haloAmt: 1.3 },
+};
+
+const baseSize = () => Math.round(Math.min(Math.min(innerWidth, innerHeight) * .62, 420));
+const initial = () => ({ ...D, size: baseSize(), ...EXTRA });
+let S;
+try { S = { ...initial(), ...JSON.parse(localStorage.getItem(KEY)) }; } catch (e) { S = initial(); }
+
+const orb = createOrb(document.getElementById("orb"), { ...S, respectReducedMotion: false });
+const stage = document.getElementById("stage");
+const inputs = {};
+
+function fmt(v, step) { const d = (String(step).split(".")[1] || "").length; return (+v).toFixed(d); }
+
+function set(key, v, save = true) {
+  S[key] = v;
+  if (key === "stage") stage.style.setProperty("--stage", v);
+  else orb.update({ [key]: v });
+  const i = inputs[key];
+  if (i) { i.input.value = v; if (i.out) i.out.textContent = fmt(v, i.step); }
+  if (save) localStorage.setItem(KEY, JSON.stringify(S));
+}
+
+// ---- Construir painel ----
+const groupsEl = document.getElementById("groups");
+GROUPS.forEach(([title, open, ctrls], gi) => {
+  const det = document.createElement("details"); det.open = open;
+  det.innerHTML = `<summary>${title}</summary><div class="ctrls"></div>`;
+  const box = det.querySelector(".ctrls");
+  ctrls.forEach(([k, label, min, max, step, help]) => {
+    const id = "c-" + k, row = document.createElement("div");
+    row.className = "ctrl";
+    row.innerHTML = `<label for="${id}">${label}</label><output></output>
+      <input type="range" id="${id}" min="${min}" max="${max}" step="${step}">${help ? `<small>${help}</small>` : ""}`;
+    const input = row.querySelector("input"), out = row.querySelector("output");
+    inputs[k] = { input, out, step };
+    input.addEventListener("input", () => {
+      let v = +input.value;
+      // manter mínimos ≤ máximos
+      const pair = { sylMin: "sylMax", phraseMin: "phraseMax", pauseMin: "pauseMax" };
+      const rev = Object.fromEntries(Object.entries(pair).map(([a, b]) => [b, a]));
+      if (pair[k] && v > S[pair[k]]) set(pair[k], v);
+      if (rev[k] && v < S[rev[k]]) set(rev[k], v);
+      if (k === "size") S._sizeSet = true;
+      set(k, v);
+    });
+    box.appendChild(row);
+  });
+  if (title === "Aspeto") {
+    const c = document.createElement("div"); c.className = "colors";
+    COLORS.forEach(([k, label]) => {
+      const l = document.createElement("label"); l.className = "color";
+      l.innerHTML = `${label}<input type="color">`;
+      const input = l.querySelector("input");
+      inputs[k] = { input };
+      input.addEventListener("input", () => set(k, input.value));
+      c.appendChild(l);
+    });
+    box.appendChild(c);
+  }
+  groupsEl.appendChild(det);
+});
+Object.keys(inputs).forEach(k => set(k, S[k], false));
+// Sem tamanho escolhido: usa o tamanho responsivo do CSS
+function autoSize() { if (!S._sizeSet) { orb.update({ size: null }); S.size = baseSize(); inputs.size.input.value = S.size; inputs.size.out.textContent = S.size; } }
+autoSize(); addEventListener("resize", autoSize);
+
+// ---- Presets ----
+const presetsEl = document.getElementById("presets");
+Object.entries(PRESETS).forEach(([name, p]) => {
+  const b = document.createElement("button"); b.className = "btn"; b.textContent = name;
+  b.onclick = () => { const keys = GROUPS.slice(0, 2).flatMap(g => g[2].map(c => c[0])); keys.forEach(k => set(k, p[k] ?? D[k])); toast("Preset " + name); };
+  presetsEl.appendChild(b);
+});
+
+// ---- Modos ----
+const audio = document.getElementById("audio");
+let micStream = null, mode = "sim";
+function stopMic() { micStream?.getTracks().forEach(t => t.stop()); micStream = null; document.getElementById("micBtn").textContent = "🎙 Ligar microfone"; }
+document.querySelectorAll("#modes button").forEach(b => b.onclick = () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll("#modes button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  document.querySelectorAll(".modebox").forEach(x => x.hidden = x.dataset.for !== mode);
+  orb.speak(false); orb.setLevel(null); orb.disconnect(); stopMic(); audio.pause(); updTalk();
+  if (mode === "manual") orb.setLevel(+document.getElementById("manual").value);
+  if (mode === "file" && audio.src) orb.connect(audio);
+});
+
+const talk = document.getElementById("talk");
+const updTalk = () => talk.textContent = orb.speaking ? "■ Parar" : "▶ Falar";
+talk.onclick = () => { orb.speak(); updTalk(); };
+document.getElementById("orb").addEventListener("click", () => setTimeout(updTalk));
+
+const manual = document.getElementById("manual");
+manual.oninput = () => { orb.setLevel(+manual.value); document.getElementById("manualOut").textContent = (+manual.value).toFixed(2); };
+
+document.getElementById("micBtn").onclick = async () => {
+  if (micStream) { stopMic(); orb.disconnect(); return; }
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    orb.connect(micStream);
+    document.getElementById("micBtn").textContent = "■ Desligar microfone";
+    document.getElementById("micMsg").textContent = "A ouvir…";
+  } catch (e) { document.getElementById("micMsg").textContent = "Sem acesso ao microfone."; }
+};
+
+document.getElementById("file").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  audio.src = URL.createObjectURL(f);
+  orb.connect(audio); audio.play();
+};
+
+// ---- Medidor ----
+const meter = document.getElementById("meter");
+(function loop() { meter.style.width = (orb.level * 100).toFixed(1) + "%"; requestAnimationFrame(loop); })();
+
+// ---- Exportar ----
+function diff() {
+  const o = {};
+  for (const k in D) if (k !== "respectReducedMotion" && k !== "clickToSpeak" && S[k] !== D[k] && S[k] != null) o[k] = S[k];
+  if (!S._sizeSet) delete o.size;
+  return o;
+}
+function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove("show"), 1600); }
+async function copy(text, msg) { try { await navigator.clipboard.writeText(text); toast(msg); } catch (e) { prompt("Copia:", text); } }
+
+document.getElementById("copyJson").onclick = () => copy(JSON.stringify(diff(), null, 2), "JSON copiado");
+document.getElementById("copyCode").onclick = () =>
+  copy(`const Orb = createOrb(document.getElementById("orb"), ${JSON.stringify(diff(), null, 2)});`, "Código copiado — cola em assistant.html");
+document.getElementById("reset").onclick = () => { localStorage.removeItem(KEY); const i = initial(); S._sizeSet = false; Object.keys(inputs).forEach(k => set(k, i[k])); autoSize(); toast("Valores originais"); };
+</script>
+</body>
+</html>
