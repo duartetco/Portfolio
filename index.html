@@ -159,6 +159,11 @@ nav a:hover, nav a[aria-current] { color: var(--fg); }
 .labels-over .thumb .ov { display: grid; gap: 4px; }
 
 .labels-over .thumb .dur { top: 10px; bottom: auto; }
+/* durante a distorção no scroll, as etiquetas acompanham a curva das bordas */
+.thumb .kind { left: calc(10px + var(--wt, 0px)); }
+.thumb .dur { right: calc(10px + var(--wb, 0px)); }
+.labels-over .thumb .dur { right: calc(10px + var(--wt, 0px)); }
+.thumb .ov { left: calc(14px + var(--wb, 0px)); right: calc(14px + var(--wb, 0px)); }
 
 /* destaque: primeiro projeto ocupa duas colunas */
 .grid.feature .card:first-child { grid-column: span 2; }
@@ -614,6 +619,63 @@ Promise.all(projects.map(async p => {
 })).then(() => render(true));
 
 grid.addEventListener("click", e => { const c = e.target.closest(".card"); if (c) open(+c.dataset.i); });
+
+// distorção no scroll: os cartões curvam conforme a velocidade do scroll.
+// a descer, ampulheta (estreitos a meio do ecrã); a subir, lente (estreitos em cima e em baixo).
+// só no computador e sem "reduzir movimento"; parado, os cartões voltam ao normal.
+const warpOk = matchMedia("(min-width: 601px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+const WARP_MAX = .2, WARP_GAIN = .006, WARP_STEPS = 12, R = 10;
+let wVel = 0, wLastY = scrollY, wRaf = 0, wOn = false;
+function warpCurve(yAbs, k) { // largura relativa (0..1) numa altura do ecrã
+  const vh = innerHeight / 2, n = Math.min(((yAbs - vh) / vh) ** 2, 1);
+  return k > 0 ? 1 - k * (1 - n) : 1 + k * n;
+}
+function warpReset(t) {
+  t.style.transform = t.style.clipPath = "";
+  t.style.removeProperty("--wt"); t.style.removeProperty("--wb");
+}
+function warpClear() {
+  grid.querySelectorAll(".thumb").forEach(warpReset);
+  wOn = false;
+}
+function warpFrame() {
+  const y = scrollY, d = y - wLastY; wLastY = y;
+  wVel += (d - wVel) * .18;
+  if (Math.abs(wVel) < .15 && d === 0) { wRaf = 0; wVel = 0; warpClear(); return; }
+  const k = Math.max(-WARP_MAX, Math.min(WARP_MAX, wVel * WARP_GAIN));
+  const vhTop = -innerHeight * .2, vhBot = innerHeight * 1.2;
+  grid.querySelectorAll(".thumb").forEach(t => {
+    const r = t.getBoundingClientRect();
+    if (r.bottom < vhTop || r.top > vhBot) { if (t.style.transform) warpReset(t); return; }
+    const W = t.offsetWidth, H = t.offsetHeight;
+    // largura em cada linha da curva; o cartão encolhe até à linha mais larga e o resto é recortado
+    const f = []; for (let i = 0; i <= WARP_STEPS; i++) f.push(warpCurve(r.top + H * i / WARP_STEPS, k));
+    const s = Math.max(...f);
+    const x = i => (W / 2) * (1 - f[i] / s); // recuo da borda esquerda nessa linha
+    const yy = i => H * i / WARP_STEPS;
+    const rr = Math.min(R / s, W / 2), l = [], rgt = [];
+    for (let i = 1; i < WARP_STEPS; i++) if (yy(i) > R && yy(i) < H - R) { l.push(`${x(i).toFixed(1)} ${yy(i).toFixed(1)}`); rgt.push(`${(W - x(i)).toFixed(1)} ${yy(i).toFixed(1)}`); }
+    // contorno com cantos arredondados: cima, direita (para baixo), baixo, esquerda (para cima)
+    const x0 = x(0), xN = x(WARP_STEPS);
+    const p = `M${(x0 + rr).toFixed(1)} 0 L${(W - x0 - rr).toFixed(1)} 0 Q${(W - x0).toFixed(1)} 0 ${(W - x0).toFixed(1)} ${R} ` +
+      `${rgt.map(q => "L" + q).join(" ")} L${(W - xN).toFixed(1)} ${(H - R).toFixed(1)} Q${(W - xN).toFixed(1)} ${H} ${(W - xN - rr).toFixed(1)} ${H} ` +
+      `L${(xN + rr).toFixed(1)} ${H} Q${xN.toFixed(1)} ${H} ${xN.toFixed(1)} ${(H - R).toFixed(1)} ` +
+      `${l.reverse().map(q => "L" + q).join(" ")} L${x0.toFixed(1)} ${R} Q${x0.toFixed(1)} 0 ${(x0 + rr).toFixed(1)} 0 Z`;
+    // recuo máximo no terço de cima e no de baixo, para as etiquetas não serem cortadas
+    const third = Math.round(WARP_STEPS / 3), xs = f.map((_, i) => x(i));
+    t.style.setProperty("--wt", Math.max(...xs.slice(0, third + 1)).toFixed(1) + "px");
+    t.style.setProperty("--wb", Math.max(...xs.slice(-third - 1)).toFixed(1) + "px");
+    t.style.transform = `scaleX(${s.toFixed(4)})`;
+    t.style.clipPath = `path("${p}")`;
+  });
+  wOn = true;
+  wRaf = requestAnimationFrame(warpFrame);
+}
+addEventListener("scroll", () => {
+  if (!warpOk.matches || !lb.hidden) return;
+  if (!wRaf) wRaf = requestAnimationFrame(warpFrame);
+}, { passive: true });
+warpOk.addEventListener("change", () => { if (!warpOk.matches) { cancelAnimationFrame(wRaf); wRaf = 0; wVel = 0; warpClear(); } });
 
 // lightbox
 const lb = $("#lb"), frame = $("#frame");
